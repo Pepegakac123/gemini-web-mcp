@@ -102,6 +102,21 @@ def register_lean_assist_tools(server: MCPServer) -> None:
         resolved_thinking = "medium" if thinking_level is None else thinking_level
         await report_tool_progress(ctx, 0.0, 1.0, "Sending ask-gemini request...")
 
+        from .._cookie_profile import ui_transport
+        if ui_transport():
+            # UI transport: plain single-turn text only; never silently fall back to private HTTP.
+            if in_session or cleaned_inputs or notebook_ids:
+                return _reject_ask("The UI transport supports plain single-turn prompts only. "
+                                   "Set GEMINI_TRANSPORT=http to use sessions, inputs or Notebooks.")
+            from ..infrastructure.task_approval_browser import TaskApprovalBrowserUnavailable
+            from ..infrastructure.ui_chat_browser import ask_via_ui
+            try:
+                answer = await ask_via_ui(prompt, temporary=not retain_chat)
+            except TaskApprovalBrowserUnavailable as error:
+                return [TextContent(type="text", text=f"Error: {error}")]
+            await report_tool_progress(ctx, 1.0, 1.0, "Completed")
+            return [TextContent(type="text", text=answer)]
+
         if in_session:
             from ..tools.utils import MAX_IMAGE_ATTACHMENT_BYTES, validate_local_file_path
 

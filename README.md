@@ -116,7 +116,7 @@ Key optional gateway environment variables:
 
 ## Dedicated-profile cookies (fork: `safe-profile`)
 
-By default cookies are read from a separate Chrome profile (`~/.gemini-web-mcp/chrome-profile`, override with `GEMINI_WEB_MCP_PROFILE`), not from your everyday browser. Sign in once with `gemini-mcp-login`, close the window, and the server reads that profile through Chrome over a DevTools pipe. A missing profile is an error; there is no silent fallback. Set `GEMINI_COOKIE_SOURCE=browser` to restore the old `browser_cookie3` extraction. Requests are still reverse-engineered HTTP, so the Google ToS risk below is unchanged.
+By default cookies are read from a separate Chrome profile (`~/.gemini-web-mcp/chrome-profile`, override with `GEMINI_WEB_MCP_PROFILE`), not from your everyday browser. Sign in once with `gemini-mcp-login`, close the window, and the server reads that profile through Chrome over a DevTools pipe. A missing profile is an error; there is no silent fallback. Set `GEMINI_COOKIE_SOURCE=browser` to restore the old `browser_cookie3` extraction. `ask-gemini` then runs through the real gemini.google.com UI in that profile (types the prompt, presses Enter, reads the reply; Temporary Chat unless `retain_chat=true`) and never calls the private HTTP endpoints. The UI transport covers plain single-turn prompts only; sessions, `inputs`, Notebooks and the other tools still use HTTP and should be avoided or run with `GEMINI_TRANSPORT=http`. Google ToS risk for automating the site remains.
 
 ## Install The MCP Server
 

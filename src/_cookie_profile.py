@@ -25,6 +25,11 @@ def profile_mode() -> bool:
     return os.getenv("GEMINI_COOKIE_SOURCE", "profile").strip().lower() != "browser"
 
 
+def ui_transport() -> bool:
+    """Profile mode talks to Gemini through its real UI unless GEMINI_TRANSPORT=http."""
+    return profile_mode() and os.getenv("GEMINI_TRANSPORT", "ui").strip().lower() != "http"
+
+
 def profile_dir() -> Path:
     configured = os.getenv("GEMINI_WEB_MCP_PROFILE", "").strip()
     return Path(configured).expanduser() if configured else Path.home() / ".gemini-web-mcp" / "chrome-profile"

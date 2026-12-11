@@ -29,7 +29,7 @@ _BROWSER_READABLE_AUTH_COOKIES = frozenset({
 })
 _BROWSER_ENV = frozenset({
     "HOME", "PATH", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "USER", "LOGNAME",
-    "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR",
+    "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",  # D-Bus: libsecret decrypts profile cookies
 })
 
 

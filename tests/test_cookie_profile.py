@@ -38,3 +38,35 @@ def test_chrome_real_pipe_empty_profile(tmp_path, monkeypatch):
         pytest.skip("no Chrome")
     monkeypatch.setenv("GEMINI_WEB_MCP_PROFILE", str(tmp_path))
     assert cp._run(lambda: cp._fetch(tmp_path)) == {}
+
+
+def _call_ask(arguments):
+    import asyncio
+    from mcp import Client
+    from src.surfaces import function
+
+    async def run():
+        async with Client(function.mcp, mode="auto", cache=None) as client:
+            return await client.call_tool("ask-gemini", arguments)
+    return asyncio.run(run())
+
+
+def test_ask_gemini_uses_ui_transport_and_never_http(monkeypatch):
+    from unittest.mock import AsyncMock
+    from src.surfaces import assist
+    monkeypatch.delenv("GEMINI_COOKIE_SOURCE", raising=False)
+    monkeypatch.delenv("GEMINI_TRANSPORT", raising=False)
+    ui = AsyncMock(return_value="ui answer")
+    http = AsyncMock(side_effect=AssertionError("HTTP transport must not run"))
+    monkeypatch.setattr("src.infrastructure.ui_chat_browser.ask_via_ui", ui)
+    monkeypatch.setattr(assist._chat_service, "generate_stream", http)
+    result = _call_ask({"prompt": "hi"})
+    assert result.content[0].text == "ui answer"
+    assert ui.await_args.kwargs["temporary"] is True
+    http.assert_not_awaited()
+
+
+def test_ask_gemini_ui_rejects_sessions_instead_of_falling_back(monkeypatch):
+    monkeypatch.delenv("GEMINI_COOKIE_SOURCE", raising=False)
+    result = _call_ask({"prompt": "hi", "start_session": True})
+    assert "UI transport supports plain single-turn" in result.content[0].text
