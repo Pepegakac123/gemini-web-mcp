@@ -63,6 +63,75 @@ def _assist_mod():
     return assist
 
 
+async def _ask_via_ui_transport(
+    prompt, inputs, notebook_ids, start_session, session_id, retain_chat, model, thinking,
+):
+    """ask-gemini over the real Gemini UI. Never falls back to the private HTTP endpoints."""
+    from ..infrastructure.task_approval_browser import TaskApprovalBrowserUnavailable
+    from ..infrastructure.ui_chat_browser import ask_via_ui
+    from ..tools.utils import MAX_IMAGE_ATTACHMENT_BYTES, validate_local_file_path
+
+    if notebook_ids:
+        return _reject_ask("Notebooks are not available over the UI transport. Set GEMINI_TRANSPORT=http to use them.")
+    message, files = prompt, []
+    if inputs:
+        extra = []
+        for item in _normalize_understand_inputs(inputs):
+            if item.kind in {UnderstandInputKind.IMAGE, UnderstandInputKind.FILE}:
+                if not item.path:
+                    return _reject_ask(f"Input {item.id} requires a local file path over the UI transport.")
+                valid, resolved_or_err = validate_local_file_path(item.path, max_bytes=MAX_IMAGE_ATTACHMENT_BYTES)
+                if not valid:
+                    return _reject_ask(resolved_or_err)
+                files.append(resolved_or_err)
+            elif item.kind == UnderstandInputKind.URL:
+                extra.append(f"[{item.id}] {item.url}")
+            elif item.text:
+                extra.append(f"[{item.id}] {item.text}")
+        if extra:
+            message = f"{prompt.rstrip()}\n\n" + "\n".join(extra)
+    # A multi-turn session needs a saved chat; an explicit retain_chat does too.
+    temporary = not (start_session or session_id or retain_chat)
+    try:
+        reply = await ask_via_ui(
+            message, temporary=temporary, files=files, session_id=session_id,
+            model=None if session_id else model, thinking=None if session_id else thinking,
+        )
+    except TaskApprovalBrowserUnavailable as error:
+        return [TextContent(type="text", text=f"Error: {error}")]
+    text = reply.text
+    if (start_session or session_id) and reply.session_id:
+        text += f"\n\nSession handle: {reply.session_id}"
+    return [TextContent(type="text", text=text)]
+
+
+_UI_RESEARCH_PREFIX = "ui-research:"
+
+
+async def _research_via_ui_transport(query, model, thinking, operation_id, report_action, wait_seconds):
+    """Deep Research over the real Gemini UI. The handle is `ui-research:<chat id>`."""
+    from ..infrastructure.task_approval_browser import TaskApprovalBrowserUnavailable
+    from ..infrastructure.ui_chat_browser import research_status, start_research
+
+    if report_action is not None:
+        return _reject_ask("report_action is not available over the UI transport. Set GEMINI_TRANSPORT=http.")
+    try:
+        if query.strip():
+            chat = await start_research(query, model=model, thinking=thinking)
+            handle = f"{_UI_RESEARCH_PREFIX}{chat}"
+            if not wait_seconds:
+                return [TextContent(type="text", text=f"Deep Research started. Operation handle: {handle}")]
+        elif operation_id and operation_id.startswith(_UI_RESEARCH_PREFIX):
+            chat, handle = operation_id[len(_UI_RESEARCH_PREFIX):], operation_id
+        else:
+            return _reject_ask("Pass a query to start Deep Research, or an operation_id from a previous start.")
+        status = await research_status(chat, wait_seconds=wait_seconds)
+    except TaskApprovalBrowserUnavailable as error:
+        return [TextContent(type="text", text=f"Error: {error}")]
+    head = f"Deep Research {status.state}. Operation handle: {handle}"
+    return [TextContent(type="text", text=head if status.state != "finished" else f"{head}\n\n{status.text}")]
+
+
 def register_lean_assist_tools(server: MCPServer) -> None:
     @server.tool(name="ask-gemini", annotations=MUTATES_REMOTE, structured_output=False)
     @domain_error_boundary("ask-gemini", logger)
@@ -104,20 +173,10 @@ def register_lean_assist_tools(server: MCPServer) -> None:
 
         from .._cookie_profile import ui_transport
         if ui_transport():
-            # UI transport: plain single-turn text only; never silently fall back to private HTTP.
-            if in_session or cleaned_inputs or notebook_ids:
-                return _reject_ask("The UI transport supports plain single-turn prompts only. "
-                                   "Set GEMINI_TRANSPORT=http to use sessions, inputs or Notebooks.")
-            from ..infrastructure.task_approval_browser import TaskApprovalBrowserUnavailable
-            from ..infrastructure.ui_chat_browser import ask_via_ui
-            try:
-                answer = await ask_via_ui(
-                    prompt, temporary=not retain_chat, model=resolved_model, thinking=resolved_thinking,
-                )
-            except TaskApprovalBrowserUnavailable as error:
-                return [TextContent(type="text", text=f"Error: {error}")]
-            await report_tool_progress(ctx, 1.0, 1.0, "Completed")
-            return [TextContent(type="text", text=answer)]
+            return await _ask_via_ui_transport(
+                prompt, cleaned_inputs, notebook_ids, start_session, session_id, retain_chat,
+                resolved_model, resolved_thinking,
+            )
 
         if in_session:
             from ..tools.utils import MAX_IMAGE_ATTACHMENT_BYTES, validate_local_file_path
@@ -210,6 +269,9 @@ def register_lean_assist_tools(server: MCPServer) -> None:
         Use `wait_seconds` to observe this operation or resume via `get-operation`.
         Pass `operation_id` + `report_action` (with blank query) to list or create derivatives.
         """
+        from .._cookie_profile import ui_transport
+        if ui_transport():
+            return await _research_via_ui_transport(query, model, thinking_level, operation_id, report_action, wait_seconds)
         if report_action is not None:
             if query.strip() or retain_chat:
                 return _reject_ask(

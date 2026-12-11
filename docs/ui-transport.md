@@ -10,15 +10,25 @@ viewport 1400x900, 2026-12-11). Labels are localized, so selectors use tags, rol
 
 | Tool | UI transport |
 |---|---|
-| `ask-gemini` (single turn, model, thinking, Temporary Chat) | done |
-| `ask-gemini` sessions (`start_session`/`session_id`) | planned: keep chat URL `/app/<id>`, reopen it |
-| `ask-gemini` `inputs` (files/images) | planned: composer upload input + `DOM.setFileInputFiles` |
-| `ask-gemini` `notebook_ids` | planned: sidebar "Notebooks" section, `/notebooks/...` |
-| `run-research` | planned: Tools > More tools > Deep Research, async handle |
-| `generate-music` | planned: Tools > Create music |
-| `run-task` | planned: `/scheduled` |
-| `generate-image`, `generate-video` | out of scope for now (still HTTP/native) |
-| `get-operation`, `check-quota` | planned: need UI-derived equivalents |
+| `ask-gemini` single turn, model, thinking, Temporary Chat | done, verified live |
+| `ask-gemini` sessions (`start_session` / `session_id`) | done, verified live. Handle = chat id from `/app/<id>`; sessions are saved chats and inherit the model |
+| `ask-gemini` `inputs` | done, verified live for a `.txt` file. Local files are uploaded; URLs and text snippets are inlined into the prompt |
+| `ask-gemini` `notebook_ids` | rejected in UI mode (not mapped) |
+| `run-research` start + status | implemented, **not verified end to end**: see Deep Research below |
+| `generate-music` | not done. Menu entry exists (Tools > Create music) |
+| `run-task` | not done. Page `/scheduled` has a "create scheduled task" form with a frequency control |
+| `generate-image`, `generate-video` | out of scope (still HTTP/native) |
+| `get-operation`, `check-quota` | not done. Research handles are `ui-research:<chat id>` and are read through `run-research` |
+
+## Deep Research (what was and was not verified)
+
+Verified in manual probes: Tools > More tools (hover) > Deep Research turns the mode on; sending a query
+yields a plan with `deep-research-confirmation-widget`, whose buttons are details, edit plan, start
+(the last one starts; the labels are English even in a Polish UI, so use the position).
+Not verified: clicking Start through `start_research`, and how a finished report looks. Gemini answered
+"unusually high traffic ... at full capacity" during later attempts, so testing stopped. `research_status`
+infers `finished` from "no spinner, no plan widget, message actions present", which can misreport
+(a plan-edit answer was classified as finished). Treat research results as unverified until checked once.
 
 ## Composer map
 
@@ -38,6 +48,9 @@ viewport 1400x900, 2026-12-11). Labels are localized, so selectors use tags, rol
   Create image, Create video, Create music (checkboxes), More tools. Hovering "More tools"
   (real `mouseMoved`; click does not open it) adds Canvas, Deep Research, Guided learning.
 - Sidebar: sections "Notebooks" and "All" (expandable headers), per-chat "more options" buttons.
+- File inputs (hidden, present on load): `images-files-uploader input[type=file]` for documents and code,
+  `input[accept="image/*,video/*"]` for images and video. `DOM.setFileInputFiles` works. An attachment is a
+  `gem-attachment` in `input-area-v2`, with a `mat-spinner` until uploaded.
 - Routes seen: `/app`, `/app/<id>`, `/search`, `/scheduled`, `/notebooks/create`, `/students`.
 
 ## Known behavior
