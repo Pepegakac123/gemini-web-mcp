@@ -45,6 +45,7 @@ dev = [
 [project.scripts]
 gemini-web-mcp = "src.surfaces.function:main"
 gemini-web-cli = "src.cli:main"
+gemini-mcp-login = "src._cookie_profile:main"
 
 [build-system]
 requires = ["setuptools>=77.0"]

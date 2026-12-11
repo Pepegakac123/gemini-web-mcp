@@ -163,8 +163,12 @@ async def _stop_chrome(pid: int) -> None:
 
 
 @asynccontextmanager
-async def _open_browser(executable: str, *, stealth: bool = False) -> AsyncIterator[_DevToolsPipe]:
-    with tempfile.TemporaryDirectory(prefix="gemini-task-approval-") as profile:
+async def _open_browser(
+    executable: str, *, stealth: bool = False, profile_dir: str | None = None,
+) -> AsyncIterator[_DevToolsPipe]:
+    # profile_dir: persistent dedicated profile; default stays a throwaway temp dir.
+    with tempfile.TemporaryDirectory(prefix="gemini-task-approval-") as temp_profile:
+        profile = profile_dir or temp_profile
         command_read, command_write = os.pipe()
         response_read, response_write = os.pipe()
         pid = None

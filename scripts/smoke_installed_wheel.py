@@ -18,6 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_ENTRY_POINTS = {
     "gemini-web-mcp": "src.surfaces.function:main",
     "gemini-web-cli": "src.cli:main",
+    "gemini-mcp-login": "src._cookie_profile:main",
 }
 SERVER_ENTRY_POINTS = ("gemini-web-mcp",)
 

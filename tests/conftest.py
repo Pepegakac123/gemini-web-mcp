@@ -26,3 +26,9 @@ def isolated_operation_database(monkeypatch, tmp_path):
         client_provider=lambda: client_wrapper._client_manager.get_client(),
         retention_provider=client_wrapper.get_default_chat_retention_seconds,
     ))
+
+
+@pytest.fixture(autouse=True)
+def _legacy_cookie_source(monkeypatch):
+    # Legacy suites mock browser_cookie3; the dedicated-profile default is covered in test_cookie_profile.py.
+    monkeypatch.setenv("GEMINI_COOKIE_SOURCE", "browser")

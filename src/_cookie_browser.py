@@ -131,6 +131,11 @@ class _CookieBrowserMixin:
         *,
         require_psid: bool = True,
     ) -> list[tuple[str, dict[str, str]]]:
+        from ._cookie_profile import profile_mode, read_profile_candidates
+
+        if profile_mode():
+            # Dedicated-profile mode never touches the everyday browser's cookie store.
+            return read_profile_candidates(browser, reasons, require_psid=require_psid)
         import browser_cookie3
 
         if browser == "safari" and sys.platform != "darwin":

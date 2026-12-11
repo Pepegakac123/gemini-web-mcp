@@ -114,6 +114,10 @@ Key optional gateway environment variables:
 - `GEMINI_GATEWAY_API_KEY` (optional Bearer / `x-api-key` secret, or pass `--api-key`, recommended if binding `--host 0.0.0.0`)
 - `GEMINI_API_CORS_ORIGINS=*` (default `*` for browser UIs; set comma-separated origins or `off`)
 
+## Dedicated-profile cookies (fork: `safe-profile`)
+
+By default cookies are read from a separate Chrome profile (`~/.gemini-web-mcp/chrome-profile`, override with `GEMINI_WEB_MCP_PROFILE`), not from your everyday browser. Sign in once with `gemini-mcp-login`, close the window, and the server reads that profile through Chrome over a DevTools pipe. A missing profile is an error; there is no silent fallback. Set `GEMINI_COOKIE_SOURCE=browser` to restore the old `browser_cookie3` extraction. Requests are still reverse-engineered HTTP, so the Google ToS risk below is unchanged.
+
 ## Install The MCP Server
 
 One-command, credential-free proof (requires [uv](https://docs.astral.sh/uv/)):
