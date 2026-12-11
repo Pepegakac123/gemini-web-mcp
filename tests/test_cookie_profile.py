@@ -62,7 +62,7 @@ def test_ask_gemini_uses_ui_transport_and_never_http(monkeypatch):
     monkeypatch.setattr(assist._chat_service, "generate_stream", http)
     result = _call_ask({"prompt": "hi"})
     assert result.content[0].text == "ui answer"
-    assert ui.await_args.kwargs["temporary"] is True
+    assert ui.await_args.kwargs == {"temporary": True, "model": "hydrogen", "thinking": "medium"}
     http.assert_not_awaited()
 
 

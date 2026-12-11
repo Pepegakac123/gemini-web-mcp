@@ -111,7 +111,9 @@ def register_lean_assist_tools(server: MCPServer) -> None:
             from ..infrastructure.task_approval_browser import TaskApprovalBrowserUnavailable
             from ..infrastructure.ui_chat_browser import ask_via_ui
             try:
-                answer = await ask_via_ui(prompt, temporary=not retain_chat)
+                answer = await ask_via_ui(
+                    prompt, temporary=not retain_chat, model=resolved_model, thinking=resolved_thinking,
+                )
             except TaskApprovalBrowserUnavailable as error:
                 return [TextContent(type="text", text=f"Error: {error}")]
             await report_tool_progress(ctx, 1.0, 1.0, "Completed")
